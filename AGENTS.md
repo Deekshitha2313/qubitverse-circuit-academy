@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## QubitVerse architecture
+- Lesson, algorithm and challenge content lives in `src/data/*.ts` as typed constants; pages only render it. Why: content changes never touch page logic.
+- All quantum maths is in `src/lib/quantum/` (pure functions, no React): `sim.ts` simulates and edits circuits, `codegen.ts` writes framework code, `samples.ts` holds sample circuits. Why: one tested engine shared by builder, simulator, lessons and challenges.
+- Scoring, streak and badge rules are pure functions in `src/lib/scoring.ts`, tested in `src/test/quantum.test.ts`. Why: rules stay testable and identical on every page.
+- Saved user data is read and written from the browser through `src/lib/progress.ts` hooks with row-level security; only Q-BOT replies go through the server (`src/routes/api/chat.ts`), which verifies the caller's session token itself. Why: the AI key must stay server-side; everything else is protected by database rules.
+- Roles are in `user_roles` and checked with `has_role()`; instructor access is granted only from the backend. Why: users must not be able to promote themselves.
+- Colours come only from tokens in `src/styles.css`; shared visual pieces are in `src/components/kit.tsx`. The one exception is the Google sign-in button, which uses Google's required brand colours.
+- Circuits travel between pages as the `c` search param (`encodeCircuit`/`decodeCircuit`). Why: links stay shareable and no global state is needed.
