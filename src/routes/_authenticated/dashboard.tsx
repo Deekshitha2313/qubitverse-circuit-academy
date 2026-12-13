@@ -171,7 +171,7 @@ function Dashboard() {
                     <XAxis type="number" domain={[0, 100]} tick={axis} stroke="var(--border)" unit="%" />
                     <YAxis type="category" dataKey="name" width={110} tick={{ ...axis, fontSize: 10 }} stroke="var(--border)" />
                     <Tooltip cursor={{ fill: "var(--accent)", fillOpacity: 0.4 }} contentStyle={chartTooltipStyle} formatter={(v) => [`${String(v)}%`, "Score"]} />
-                    <Bar dataKey="score" fill="var(--purple)" radius={[0, 6, 6, 0]} isAnimationActive={false} />
+                    <Bar dataKey="score" fill="var(--purple)" radius={[0, 6, 6, 0]} maxBarSize={18} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               )}

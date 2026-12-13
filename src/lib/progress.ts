@@ -67,70 +67,47 @@ export function useLeaderboard() {
   });
 }
 
-async function logActivity(userId: string, kind: string, label: string) {
-  const { error } = await supabase.from("activity_log").insert({ user_id: userId, kind, label });
-  if (error) throw error;
-}
+const refresh = (qc: ReturnType<typeof useQueryClient>, key: string) => {
+  void qc.invalidateQueries({ queryKey: [key] });
+  void qc.invalidateQueries({ queryKey: ["activity"] });
+  void qc.invalidateQueries({ queryKey: ["leaderboard"] });
+};
 
-/** Saves module progress; progress and quiz score never go down. */
+/** Saves module progress in one database step; progress and quiz score never go down. */
 export function useSaveProgress() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { moduleId: string; title: string; percent: number; quiz?: { score: number; total: number } }) => {
       if (!user) return;
-      const { data: existing, error: readError } = await supabase.from("module_progress").select("percent, quiz_score, quiz_total").eq("user_id", user.id).eq("module_id", input.moduleId).maybeSingle();
-      if (readError) throw readError;
-      const prevQuiz = existing?.quiz_score ?? null;
-      const betterQuiz = input.quiz && (prevQuiz === null || input.quiz.score > prevQuiz);
-      const percent = Math.max(existing?.percent ?? 0, input.percent);
-      if (existing && percent === existing.percent && !betterQuiz) return;
-      const { error } = await supabase.from("module_progress").upsert({
-        user_id: user.id,
-        module_id: input.moduleId,
-        percent,
-        quiz_score: betterQuiz ? input.quiz!.score : prevQuiz,
-        quiz_total: betterQuiz ? input.quiz!.total : (existing?.quiz_total ?? null),
-        updated_at: new Date().toISOString(),
+      const { error } = await supabase.rpc("save_module_progress", {
+        _module_id: input.moduleId,
+        _title: input.title,
+        _percent: input.percent,
+        ...(input.quiz ? { _quiz_score: input.quiz.score, _quiz_total: input.quiz.total } : {}),
       });
       if (error) throw error;
-      if (input.quiz) await logActivity(user.id, "quiz", `Scored ${input.quiz.score}/${input.quiz.total} on the ${input.title} quiz`);
-      else if (!existing) await logActivity(user.id, "module", `Started ${input.title}`);
-      if (percent >= 100 && (existing?.percent ?? 0) < 100) await logActivity(user.id, "module", `Completed ${input.title}`);
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["progress"] });
-      void qc.invalidateQueries({ queryKey: ["activity"] });
-      void qc.invalidateQueries({ queryKey: ["leaderboard"] });
-    },
+    onSuccess: () => refresh(qc, "progress"),
   });
 }
 
-/** Saves a challenge result; only a better score replaces the saved one. */
+/** Saves a challenge result in one database step; the best score is kept. */
 export function useSaveResult() {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: { challengeId: string; title: string; category: string; score: number; maxScore: number }) => {
       if (!user) return;
-      const { data: existing, error: readError } = await supabase.from("challenge_results").select("score").eq("user_id", user.id).eq("challenge_id", input.challengeId).maybeSingle();
-      if (readError) throw readError;
-      if (existing && existing.score >= input.score) return;
-      const { error } = await supabase.from("challenge_results").upsert({
-        user_id: user.id,
-        challenge_id: input.challengeId,
-        category: input.category,
-        score: input.score,
-        max_score: input.maxScore,
-        updated_at: new Date().toISOString(),
+      const { error } = await supabase.rpc("save_challenge_result", {
+        _challenge_id: input.challengeId,
+        _title: input.title,
+        _category: input.category,
+        _score: input.score,
+        _max_score: input.maxScore,
       });
       if (error) throw error;
-      if (input.score > 0) await logActivity(user.id, "challenge", `Solved the challenge “${input.title}”`);
     },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["results"] });
-      void qc.invalidateQueries({ queryKey: ["activity"] });
-      void qc.invalidateQueries({ queryKey: ["leaderboard"] });
-    },
+    onSuccess: () => refresh(qc, "results"),
   });
 }

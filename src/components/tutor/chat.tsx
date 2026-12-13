@@ -265,7 +265,7 @@ export function ChatWindow({ threadId, initial, autoAsk, onAutoAskUsed }: { thre
               <Message key={m.id} from="assistant">
                 <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
                   <QBotAvatar className="size-8" />
-                  <MessageContent className="w-full">
+                  <MessageContent className="w-full overflow-visible [&_.katex-display]:overflow-x-auto [&_.katex-display]:py-2">
                     {m.content ? <MessageResponse>{m.content}</MessageResponse> : <Shimmer>Q-BOT is thinking…</Shimmer>}
                   </MessageContent>
                 </div>

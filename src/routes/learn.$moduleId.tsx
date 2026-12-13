@@ -59,8 +59,13 @@ export const Route = createFileRoute("/learn/$moduleId")({
 
 const isSection = (t: string): t is SectionId => (SECTION_IDS as readonly string[]).includes(t);
 
+// Keyed by module so section and quiz state start fresh on "Next module".
 function ModulePage() {
   const { moduleId } = Route.useParams();
+  return <ModuleContent key={moduleId} moduleId={moduleId} />;
+}
+
+function ModuleContent({ moduleId }: { moduleId: string }) {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const { user } = useAuth();
@@ -82,27 +87,23 @@ function ModulePage() {
   const title = m?.title ?? "";
   const mutate = save.mutate;
 
+  const quizScore = quiz?.score ?? null;
+  const quizTotal = quiz?.total ?? null;
+
+  // Every change in progress is saved; the database keeps the highest values.
   useEffect(() => {
     if (!user || local === 0) return;
     mutate(
-      { moduleId, title, percent: local },
+      { moduleId, title, percent: local, ...(quizScore !== null && quizTotal !== null ? { quiz: { score: quizScore, total: quizTotal } } : {}) },
       { onError: () => toast.error("Your progress couldn't be saved. Check your connection and try again.") },
     );
-  }, [user, local, moduleId, title, mutate]);
+  }, [user, local, quizScore, quizTotal, moduleId, title, mutate]);
 
   if (!m) return null;
   const index = MODULES.indexOf(m);
   const next = MODULES[index + 1];
 
-  const finishQuiz = (score: number, totalQ: number) => {
-    setQuiz({ score, total: totalQ });
-    if (user) {
-      mutate(
-        { moduleId, title, percent: modulePercent(opened.size, score, totalQ), quiz: { score, total: totalQ } },
-        { onError: () => toast.error("Your quiz score couldn't be saved. Check your connection and try again.") },
-      );
-    }
-  };
+  const finishQuiz = (score: number, totalQ: number) => setQuiz({ score, total: totalQ });
 
   return (
     <Page className="max-w-5xl">

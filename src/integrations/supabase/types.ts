@@ -233,6 +233,26 @@ export type Database = {
         }
         Returns: boolean
       }
+      save_challenge_result: {
+        Args: {
+          _category: string
+          _challenge_id: string
+          _max_score: number
+          _score: number
+          _title: string
+        }
+        Returns: undefined
+      }
+      save_module_progress: {
+        Args: {
+          _module_id: string
+          _percent: number
+          _quiz_score?: number
+          _quiz_total?: number
+          _title: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "student" | "instructor"
